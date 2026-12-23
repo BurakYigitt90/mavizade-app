@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mavizade Su | Lidya Meşrubat - Kartal & Yakacık</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    .hero {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #fff;
+      padding: 48px 20px 40px;
+      text-align: center;
+    }
+    .hero .drop { font-size: 46px; margin-bottom: 10px; }
+    .hero h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+    .hero p { font-size: 15px; opacity: 0.92; max-width: 480px; margin: 0 auto 14px; }
+    .status-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .container { max-width: 680px; margin: -24px auto 40px; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.05);
+    }
+    .card h2 { font-size: 17px; margin-bottom: 8px; color: var(--text); }
+    .muted { color: var(--muted); font-size: 14px; }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-top: 10px;
+      transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .steps { padding-left: 20px; margin-top: 8px; font-size: 14px; color: var(--text); }
+    .steps li { margin-bottom: 6px; }
+    footer {
+      text-align: center;
+      padding: 24px 16px 40px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <section class="hero">
+    <div class="drop">💧</div>
+    <h1 id="dealerName">Lidya Meşrubat - Mavizade Su</h1>
+    <p id="dealerRegion">Kartal & Yakacık Bölgesi Hızlı Damacana ve Pet Su Siparişi</p>
+    <span id="dealerStatus" class="status-badge">Sipariş Alınıyor</span>
+  </section>
+
+  <main class="container">
+    <div class="card">
+      <h2>Hemen Sipariş Ver</h2>
+      <p class="muted">Uygulama indirmeden tarayıcıdan hızlıca sipariş verebilir veya Android telefonunuza kurabilirsiniz.</p>
+      <a href="customer/index.html" class="btn btn-success">🛒 Web'den Sipariş Ver</a>
+      <a id="apkDownloadBtn" href="https://github.com/BurakYigitt90/mavizade-app/releases/latest/download/mavizade-musteri.apk" class="btn btn-primary">📲 Android Uygulamasını İndir (APK)</a>
+      <a id="phoneBtn" href="tel:05364028958" class="btn btn-outline">📞 Telefonla Sipariş Ver</a>
+    </div>
+
+    <div class="card">
+      <h2>🍎 iPhone (iOS) Kullanıcıları İçin</h2>
+      <p class="muted">App Store olmadan uygulama gibi kullanmak için:</p>
+      <ol class="steps">
+        <li>Yukarıdaki <strong>"Web'den Sipariş Ver"</strong> butonuna dokunup Safari ile açın.</li>
+        <li>Ekranın altındaki <strong>Paylaş (yukarı ok)</strong> simgesine basın.</li>
+        <li><strong>"Ana Ekrana Ekle"</strong> seçeneğini seçip sağ üstten <strong>Ekle</strong> deyin.</li>
+      </ol>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <p class="muted" style="margin-bottom:8px;">İşletme / Kurye Girişi</p>
+      <a href="business/index.html" class="btn btn-outline" style="margin-top:0;">🔐 İş Yeri Yönetim Paneli</a>
+    </div>
+  </main>
+
+  <footer>
+    <p>© 2026 Lidya Meşrubat · Mavizade Su</p>
+    <p style="margin-top:6px;">
+      <a href="https://github.com/BurakYigitt90/mavizade-app/releases/latest/download/mavizade-is-yeri.apk">İş Yeri APK İndir</a>
+    </p>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHsqPFQwO-jul2ydNcTrmLAlflEStN0LQ",
+      authDomain: "mavizade-su-b294d.firebaseapp.com",
+      databaseURL: "https://mavizade-su-b294d-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "mavizade-su-b294d",
+      storageBucket: "mavizade-su-b294d.firebasestorage.app",
+      messagingSenderId: "1024617453826",
+      appId: "1:1024617453826:android:ed5400b4e27390f692ca1b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    onValue(ref(db, "dealers/mavizade_kartal/settings"), snap => {
+      const s = snap.val() || {};
+      if (s.dealerName) document.getElementById("dealerName").textContent = s.dealerName;
+      if (s.region) document.getElementById("dealerRegion").textContent = `${s.region} Bölgesi Hızlı Damacana ve Pet Su Siparişi`;
+      if (s.phone) {
+        const phoneBtn = document.getElementById("phoneBtn");
+        phoneBtn.href = `tel:${s.phone}`;
+        phoneBtn.textContent = `📞 Telefonla Sipariş Ver (${s.phone})`;
+      }
+      const statusEl = document.getElementById("dealerStatus");
+      statusEl.textContent = s.isOpen === false ? "Şu An Kapalı" : "Açık · Sipariş Alınıyor";
+    });
+  </script>
+</body>
+</html>
