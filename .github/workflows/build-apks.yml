@@ -57,10 +57,10 @@ jobs:
             echo "<!DOCTYPE html><html><body>Mavizade</body></html>" > "/tmp/$APP_DIR/www/index.html"
             cd "/tmp/$APP_DIR"
             npm init -y > /dev/null
-            npm install @capacitor/core @capacitor/cli @capacitor/android > /dev/null
+            npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 > /dev/null
 
             if [ "$WITH_NOTIF" = "yes" ]; then
-              npm install @capacitor/local-notifications > /dev/null
+              npm install @capacitor/local-notifications@7 > /dev/null
             fi
 
             cat > capacitor.config.json <<EOF
