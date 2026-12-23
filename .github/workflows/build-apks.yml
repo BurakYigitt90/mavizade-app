@@ -51,12 +51,17 @@ jobs:
             local APP_NAME="$3"
             local SUB_PATH="$4"
             local OUT_NAME="$5"
+            local WITH_NOTIF="$6"
 
             mkdir -p "/tmp/$APP_DIR/www"
             echo "<!DOCTYPE html><html><body>Mavizade</body></html>" > "/tmp/$APP_DIR/www/index.html"
             cd "/tmp/$APP_DIR"
             npm init -y > /dev/null
             npm install @capacitor/core @capacitor/cli @capacitor/android > /dev/null
+
+            if [ "$WITH_NOTIF" = "yes" ]; then
+              npm install @capacitor/local-notifications > /dev/null
+            fi
 
             cat > capacitor.config.json <<EOF
           {
@@ -71,6 +76,7 @@ jobs:
           EOF
 
             npx cap add android
+            npx cap sync android
             cp /tmp/signing/google-services.json android/app/google-services.json
 
             cd android
@@ -85,8 +91,8 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/$OUT_NAME"
           }
 
-          build_one "biz" "com.mavizade.business" "Mavizade Is Yeri" "business" "mavizade-is-yeri.apk"
-          build_one "cust" "com.mavizade.customer" "Mavizade Su" "customer" "mavizade-musteri.apk"
+          build_one "biz" "com.mavizade.business" "Mavizade Is Yeri" "business" "mavizade-is-yeri.apk" "yes"
+          build_one "cust" "com.mavizade.customer" "Mavizade Su" "customer" "mavizade-musteri.apk" "no"
 
       - name: GitHub Release (Latest) guncelle
         uses: softprops/action-gh-release@v2
