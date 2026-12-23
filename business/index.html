@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mavizade İş Yeri | Lidya Meşrubat</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    .hidden { display: none !important; }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 17px; font-weight: 700; }
+    header .badge-status {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* Container & Cards */
+    .container { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* Forms & Buttons */
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    label { font-size: 13px; font-weight: 600; color: var(--text); }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-google { background: #fff; color: var(--text); border: 1px solid var(--border); width: 100%; margin-top: 8px; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 6px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+
+    /* Status Badges */
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .st-pending { background: #fef3c7; color: #92400e; }
+    .st-preparing { background: #e0f2fe; color: #075985; }
+    .st-onway { background: #ede9fe; color: #5b21b6; }
+    .st-delivered { background: #dcfce7; color: #166534; }
+
+    /* Product Thumb */
+    .prod-row { display: flex; gap: 12px; align-items: center; }
+    .prod-img {
+      width: 64px; height: 64px; border-radius: 8px;
+      object-fit: cover; background: #e2e8f0; flex-shrink: 0;
+    }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      height: 64px;
+      z-index: 30;
+    }
+    nav.bottom-nav button {
+      flex: 1;
+      background: none;
+      color: var(--muted);
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      gap: 3px;
+    }
+    nav.bottom-nav button.active { color: var(--primary); font-weight: 700; }
+
+    /* Login & Modal */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card { width: 100%; max-width: 380px; }
+    .force-update {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.92);
+      color: #fff; z-index: 100; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    .toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; z-index: 90; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Zorunlu Güncelleme Ekranı -->
+  <div id="forceUpdateScreen" class="force-update hidden">
+    <h2 style="margin-bottom:10px;">Güncelleme Gerekli</h2>
+    <p style="margin-bottom:18px; color:#cbd5e1;">Devam etmek için lütfen uygulamanın yeni sürümünü yükleyin.</p>
+    <a id="updateLink" href="../index.html" style="background:#0284c7; color:#fff; padding:12px 20px; border-radius:8px; text-decoration:none; font-weight:700;">Güncelle</a>
+  </div>
+
+  <!-- Toast Bildirim -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Giriş Ekranı -->
+  <div id="loginView" class="login-wrap">
+    <div class="card login-card">
+      <h2 style="color:var(--primary); margin-bottom:4px;">Mavizade İş Yeri</h2>
+      <p class="muted" style="margin-bottom:16px;">Lidya Meşrubat Yönetim Paneli</p>
+
+      <label>E-posta</label>
+      <input type="email" id="loginEmail" placeholder="admin@mavizade.com" />
+      <label>Şifre</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" />
+      <button class="btn-primary" id="btnEmailLogin">Giriş Yap</button>
+      <button class="btn-google" id="btnGoogleLogin">Google ile Giriş Yap</button>
+      <p id="loginError" class="muted" style="color:var(--danger); margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <!-- Ana Uygulama -->
+  <div id="appView" class="hidden">
+    <header>
+      <h1 id="headerTitle">Mavizade İş Yeri</h1>
+      <span id="headerStatus" class="badge-status">Açık</span>
+    </header>
+
+    <div class="container">
+      <!-- 1. SİPARİŞLER -->
+      <section id="tab-orders">
+        <div class="row" style="margin-bottom:10px;">
+          <select id="orderFilter" style="margin:0;">
+            <option value="all">Tüm Siparişler</option>
+            <option value="pending">Bekliyor</option>
+            <option value="preparing">Hazırlanıyor</option>
+            <option value="onway">Yolda</option>
+            <option value="delivered">Teslim Edildi</option>
+          </select>
+        </div>
+        <div id="ordersList"><p class="muted">Siparişler yükleniyor...</p></div>
+      </section>
+
+      <!-- 2. ÜRÜNLER -->
+      <section id="tab-products" class="hidden">
+        <div class="card">
+          <div class="card-title" id="prodFormTitle">Yeni Ürün Ekle</div>
+          <input type="hidden" id="editProdId" />
+          <label>Ürün Adı</label>
+          <input type="text" id="prodName" placeholder="Örn: 19L Damacana Su" />
+
+          <div class="row">
+            <div>
+              <label>Normal Fiyat (₺)</label>
+              <input type="number" id="prodPrice" placeholder="120" step="0.01" />
+            </div>
+            <div>
+              <label>Kayıt Tipi</label>
+              <select id="prodHasReturn">
+                <option value="true">İadeli (Damacana)</option>
+                <option value="false">İadesiz (Pet / Koli)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="returnPricesBox" class="row">
+            <div>
+              <label>Aynı Marka İadeli (₺)</label>
+              <input type="number" id="prodSameReturnPrice" placeholder="90" step="0.01" />
+            </div>
+            <div>
+              <label>Farklı Marka İadeli (₺)</label>
+              <input type="number" id="prodDiffReturnPrice" placeholder="105" step="0.01" />
+            </div>
+          </div>
+
+          <label>Ürün Fotoğrafı</label>
+          <input type="file" id="prodImageInput" accept="image/*" />
+          <input type="hidden" id="prodImageData" />
+          <img id="prodImagePreview" class="prod-img hidden" style="margin-bottom:10px;" />
+
+          <div class="row">
+            <button class="btn-primary" id="btnSaveProduct">Ürünü Kaydet</button>
+            <button type="button" class="btn-google hidden" style="margin:0;" id="btnCancelEdit">İptal</button>
+          </div>
+        </div>
+        <div id="productsList"></div>
+      </section>
+
+      <!-- 3. MÜŞTERİLER -->
+      <section id="tab-customers" class="hidden">
+        <div id="customersList"><p class="muted">Müşteriler yükleniyor...</p></div>
+      </section>
+
+      <!-- 4. AYARLAR -->
+      <section id="tab-settings" class="hidden">
+        <div class="card">
+          <div class="card-title">Bayi Ayarları</div>
+          <label>Bayi / İşletme Adı</label>
+          <input type="text" id="setDealerName" />
+          <label>Hizmet Bölgesi</label>
+          <input type="text" id="setRegion" />
+          <label>İş Telefonu</label>
+          <input type="tel" id="setPhone" />
+          <label>Dükkan Durumu</label>
+          <select id="setIsOpen">
+            <option value="true">Açık (Sipariş Alınıyor)</option>
+            <option value="false">Kapalı</option>
+          </select>
+          <button class="btn-primary" id="btnSaveSettings">Ayarları Kaydet</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Hesap</div>
+          <p class="muted" id="adminEmailLabel" style="margin-bottom:10px;"></p>
+          <button class="btn-danger" style="width:100%;" id="btnLogout">Çıkış Yap</button>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="active" data-tab="orders"><span>📦</span>Siparişler</button>
+      <button data-tab="products"><span>💧</span>Ürünler</button>
+      <button data-tab="customers"><span>👥</span>Müşteriler</button>
+      <button data-tab="settings"><span>⚙️</span>Ayarlar</button>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, GoogleAuthProvider,
+      signInWithPopup, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getDatabase, ref, onValue, set, push, update, remove, get
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const APP_VERSION = "1.0.0";
+    const DEALER_ID = "mavizade_kartal";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBHsqPFQwO-jul2ydNcTrmLAlflEStN0LQ",
+      authDomain: "mavizade-su-b294d.firebaseapp.com",
+      databaseURL: "https://mavizade-su-b294d-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "mavizade-su-b294d",
+      storageBucket: "mavizade-su-b294d.firebasestorage.app",
+      messagingSenderId: "1024617453826",
+      appId: "1:1024617453826:android:cd27f8e0c1953c4792ca1b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const $ = id => document.getElementById(id);
+    const toast = msg => {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2500);
+    };
+
+    // Versiyon kontrolü
+    function compareVersions(a, b) {
+      const pa = String(a).split(".").map(Number);
+      const pb = String(b).split(".").map(Number);
+      for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+        if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      }
+      return 0;
+    }
+    onValue(ref(db, "appConfig/minVersion"), snap => {
+      const minV = snap.val();
+      if (minV && compareVersions(APP_VERSION, minV) < 0) {
+        $("forceUpdateScreen").classList.remove("hidden");
+      }
+    });
+
+    // Alt sekme geçişleri
+    document.querySelectorAll("nav.bottom-nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["orders", "products", "customers", "settings"].forEach(t => {
+          $("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+      });
+    });
+
+    // Giriş İşlemleri
+    $("btnEmailLogin").addEventListener("click", async () => {
+      $("loginError").textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, $("loginEmail").value.trim(), $("loginPassword").value);
+      } catch (e) {
+        $("loginError").textContent = "Giriş başarısız: " + e.message;
+      }
+    });
+
+    $("btnGoogleLogin").addEventListener("click", async () => {
+      $("loginError").textContent = "";
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        $("loginError").textContent = "Google girişi başarısız: " + e.message;
+      }
+    });
+
+    $("btnLogout").addEventListener("click", () => signOut(auth));
+
+    let allOrders = {};
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        $("loginView").classList.remove("hidden");
+        $("appView").classList.add("hidden");
+        return;
+      }
+      const adminSnap = await get(ref(db, `dealers/${DEALER_ID}/admins/${user.uid}`));
+      if (adminSnap.val() !== true) {
+        $("loginError").textContent = "Bu hesabın yönetici yetkisi yok. UID: " + user.uid;
+        await signOut(auth);
+        return;
+      }
+      $("loginView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+      $("adminEmailLabel").textContent = user.email || user.uid;
+      startListeners();
+    });
+
+    function startListeners() {
+      // Ayarlar
+      onValue(ref(db, `dealers/${DEALER_ID}/settings`), snap => {
+        const s = snap.val() || {};
+        $("setDealerName").value = s.dealerName || "";
+        $("setRegion").value = s.region || "";
+        $("setPhone").value = s.phone || "";
+        $("setIsOpen").value = s.isOpen === false ? "false" : "true";
+        $("headerTitle").textContent = s.dealerName || "Mavizade İş Yeri";
+        $("headerStatus").textContent = s.isOpen === false ? "Kapalı" : "Açık";
+      });
+
+      // Siparişler
+      onValue(ref(db, `dealers/${DEALER_ID}/orders`), snap => {
+        allOrders = snap.val() || {};
+        renderOrders();
+      });
+
+      // Ürünler
+      onValue(ref(db, `dealers/${DEALER_ID}/products`), snap => {
+        renderProducts(snap.val() || {});
+      });
+
+      // Müşteriler
+      onValue(ref(db, `dealers/${DEALER_ID}/customers`), snap => {
+        renderCustomers(snap.val() || {});
+      });
+    }
+
+    // Sipariş Render & Güncelleme
+    $("orderFilter").addEventListener("change", renderOrders);
+    const statusMap = {
+      pending: ["Bekliyor", "st-pending"],
+      preparing: ["Hazırlanıyor", "st-preparing"],
+      onway: ["Yolda", "st-onway"],
+      delivered: ["Teslim Edildi", "st-delivered"]
+    };
+
+    function renderOrders() {
+      const filter = $("orderFilter").value;
+      const entries = Object.entries(allOrders)
+        .filter(([_, o]) => filter === "all" || o.status === filter)
+        .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+      if (!entries.length) {
+        $("ordersList").innerHTML = `<p class="muted">Gösterilecek sipariş yok.</p>`;
+        return;
+      }
+
+      $("ordersList").innerHTML = entries.map(([id, o]) => {
+        const [stLabel, stClass] = statusMap[o.status] || ["Bekliyor", "st-pending"];
+        const itemsHtml = (o.items || []).map(it =>
+          `<li>${it.qty}x ${it.name} (${it.returnTypeLabel || "Standart"}) - ${it.price * it.qty} ₺</li>`
+        ).join("");
+        return `
+          <div class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+              <strong>${o.customerName || "Müşteri"}</strong>
+              <span class="status-pill ${stClass}" style="flex:0 0 auto;">${stLabel}</span>
+            </div>
+            <p class="muted" style="margin-bottom:4px;">📞 <a href="tel:${o.phone || ""}">${o.phone || "-"}</a></p>
+            <p class="muted" style="margin-bottom:6px;">📍 ${o.address || "-"}</p>
+            <ul style="padding-left:18px; font-size:13px; margin-bottom:8px;">${itemsHtml}</ul>
+            <p style="font-weight:700; margin-bottom:8px;">Toplam: ${o.total || 0} ₺</p>
+            <select onchange="window.updateOrderStatus('${id}', this.value)" style="margin:0;">
+              <option value="pending" ${o.status === "pending" ? "selected" : ""}>Bekliyor</option>
+              <option value="preparing" ${o.status === "preparing" ? "selected" : ""}>Hazırlanıyor</option>
+              <option value="onway" ${o.status === "onway" ? "selected" : ""}>Yolda</option>
+              <option value="delivered" ${o.status === "delivered" ? "selected" : ""}>Teslim Edildi</option>
+            </select>
+          </div>`;
+      }).join("");
+    }
+
+    window.updateOrderStatus = async (id, status) => {
+      await update(ref(db, `dealers/${DEALER_ID}/orders/${id}`), { status, updatedAt: Date.now() });
+      toast("Sipariş durumu güncellendi");
+    };
+
+    // Ürün Formu & Fotoğraf Küçültme (Base64)
+    $("prodHasReturn").addEventListener("change", () => {
+      $("returnPricesBox").classList.toggle("hidden", $("prodHasReturn").value !== "true");
+    });
+
+    $("prodImageInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const max = 360;
+          const scale = Math.min(max / img.width, max / img.height, 1);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          $("prodImageData").value = dataUrl;
+          $("prodImagePreview").src = dataUrl;
+          $("prodImagePreview").classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function resetProductForm() {
+      $("editProdId").value = "";
+      $("prodName").value = "";
+      $("prodPrice").value = "";
+      $("prodSameReturnPrice").value = "";
+      $("prodDiffReturnPrice").value = "";
+      $("prodHasReturn").value = "true";
+      $("returnPricesBox").classList.remove("hidden");
+      $("prodImageInput").value = "";
+      $("prodImageData").value = "";
+      $("prodImagePreview").classList.add("hidden");
+      $("prodFormTitle").textContent = "Yeni Ürün Ekle";
+      $("btnCancelEdit").classList.add("hidden");
+    }
+    $("btnCancelEdit").addEventListener("click", resetProductForm);
+
+    $("btnSaveProduct").addEventListener("click", async () => {
+      const name = $("prodName").value.trim();
+      const price = parseFloat($("prodPrice").value);
+      if (!name || isNaN(price)) return toast("Ürün adı ve fiyat girin");
+
+      const hasReturn = $("prodHasReturn").value === "true";
+      const payload = {
+        name,
+        price,
+        hasReturn,
+        sameBrandReturnPrice: hasReturn ? (parseFloat($("prodSameReturnPrice").value) || price) : price,
+        diffBrandReturnPrice: hasReturn ? (parseFloat($("prodDiffReturnPrice").value) || price) : price,
+        image: $("prodImageData").value || "",
+        updatedAt: Date.now()
+      };
+
+      const editId = $("editProdId").value;
+      if (editId) {
+        await update(ref(db, `dealers/${DEALER_ID}/products/${editId}`), payload);
+        toast("Ürün güncellendi");
+      } else {
+        await push(ref(db, `dealers/${DEALER_ID}/products`), payload);
+        toast("Ürün eklendi");
+      }
+      resetProductForm();
+    });
+
+    function renderProducts(products) {
+      const entries = Object.entries(products);
+      if (!entries.length) {
+        $("productsList").innerHTML = `<p class="muted">Henüz ürün eklenmemiş.</p>`;
+        return;
+      }
+      window._productsCache = products;
+      $("productsList").innerHTML = entries.map(([id, p]) => `
+        <div class="card prod-row">
+          <img class="prod-img" src="${p.image || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%23e0f2fe'/><text x='50%25' y='55%25' text-anchor='middle' font-size='26'>💧</text></svg>"}" />
+          <div style="flex:1;">
+            <strong>${p.name}</strong>
+            <div class="muted">Normal: ${p.price} ₺</div>
+            ${p.hasReturn ? `<div class="muted">Aynı İade: ${p.sameBrandReturnPrice} ₺ | Farklı İade: ${p.diffBrandReturnPrice} ₺</div>` : `<div class="muted">İadesiz ürün</div>`}
+            <div class="row" style="margin-top:6px;">
+              <button class="btn-sm btn-primary" onclick="window.editProduct('${id}')">Düzenle</button>
+              <button class="btn-sm btn-danger" onclick="window.deleteProduct('${id}')">Sil</button>
+            </div>
+          </div>
+        </div>`).join("");
+    }
+
+    window.editProduct = id => {
+      const p = (window._productsCache || {})[id];
+      if (!p) return;
+      $("editProdId").value = id;
+      $("prodName").value = p.name || "";
+      $("prodPrice").value = p.price ?? "";
+      $("prodHasReturn").value = p.hasReturn ? "true" : "false";
+      $("returnPricesBox").classList.toggle("hidden", !p.hasReturn);
+      $("prodSameReturnPrice").value = p.sameBrandReturnPrice ?? "";
+      $("prodDiffReturnPrice").value = p.diffBrandReturnPrice ?? "";
+      $("prodImageData").value = p.image || "";
+      if (p.image) {
+        $("prodImagePreview").src = p.image;
+        $("prodImagePreview").classList.remove("hidden");
+      }
+      $("prodFormTitle").textContent = "Ürünü Düzenle";
+      $("btnCancelEdit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteProduct = async id => {
+      if (!confirm("Bu ürünü silmek istediğine emin misin?")) return;
+      await remove(ref(db, `dealers/${DEALER_ID}/products/${id}`));
+      toast("Ürün silindi");
+    };
+
+    // Müşteriler Render
+    function renderCustomers(customers) {
+      const entries = Object.entries(customers);
+      if (!entries.length) {
+        $("customersList").innerHTML = `<p class="muted">Henüz kayıtlı müşteri yok.</p>`;
+        return;
+      }
+      $("customersList").innerHTML = entries.map(([uid, c]) => `
+        <div class="card">
+          <strong>${c.name || "İsimsiz Müşteri"}</strong>
+          <div class="muted">📞 ${c.phone || "-"}</div>
+          <div class="muted">📍 ${c.address || "-"}</div>
+        </div>`).join("");
+    }
+
+    // Ayarları Kaydet
+    $("btnSaveSettings").addEventListener("click", async () => {
+      await update(ref(db, `dealers/${DEALER_ID}/settings`), {
+        dealerName: $("setDealerName").value.trim(),
+        region: $("setRegion").value.trim(),
+        phone: $("setPhone").value.trim(),
+        isOpen: $("setIsOpen").value === "true"
+      });
+      toast("Ayarlar kaydedildi");
+    });
+  </script>
+</body>
+</html>
