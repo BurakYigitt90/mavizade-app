@@ -181,7 +181,10 @@
   <div id="appView" class="hidden">
     <header>
       <h1 id="headerTitle">Mavizade İş Yeri</h1>
-      <span id="headerStatus" class="badge-status">Açık</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="btnEnableNotif" type="button" style="background:rgba(255,255,255,0.22); color:#fff; padding:4px 9px; font-size:12px; border-radius:999px;">🔔 Bildirim</button>
+        <span id="headerStatus" class="badge-status">Açık</span>
+      </div>
     </header>
 
     <div class="container">
@@ -400,9 +403,66 @@
         $("headerStatus").textContent = s.isOpen === false ? "Kapalı" : "Açık";
       });
 
-      // Siparişler
+      // Bildirim izni butonu
+      const btnNotif = $("btnEnableNotif");
+      if (btnNotif) {
+        const updateNotifLabel = () => {
+          if (!("Notification" in window)) {
+            btnNotif.textContent = "🔔 Ses";
+            return;
+          }
+          btnNotif.textContent = Notification.permission === "granted" ? "🔔 Açık" : "🔔 İzin Ver";
+        };
+        updateNotifLabel();
+        btnNotif.addEventListener("click", async () => {
+          if ("Notification" in window && Notification.permission !== "granted") {
+            await Notification.requestPermission();
+          }
+          updateNotifLabel();
+          toast("Yeni sipariş bildirimleri aktif");
+        });
+      }
+
+      // Siparişler (Sadece İş Yeri için yeni sipariş bildirimi + titreşim)
+      let ordersInitialized = false;
+      let knownOrderIds = new Set();
+
+      function notifyNewOrder(order) {
+        const title = "💧 Yeni Sipariş Geldi!";
+        const body = `${order.customerName || "Müşteri"} · ${order.total || 0} ₺`;
+
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification(title, {
+              body,
+              tag: "new-order-" + (order.createdAt || Date.now()),
+              renotify: true
+            });
+          } catch (e) {
+            console.log("Notification error:", e);
+          }
+        }
+
+        toast(`${title} ${body}`);
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      }
+
       onValue(ref(db, `dealers/${DEALER_ID}/orders`), snap => {
-        allOrders = snap.val() || {};
+        const data = snap.val() || {};
+        const currentIds = new Set(Object.keys(data));
+
+        if (ordersInitialized) {
+          currentIds.forEach(id => {
+            if (!knownOrderIds.has(id) && data[id]?.status === "pending") {
+              notifyNewOrder(data[id]);
+            }
+          });
+        } else {
+          ordersInitialized = true;
+        }
+
+        knownOrderIds = currentIds;
+        allOrders = data;
         renderOrders();
       });
 
