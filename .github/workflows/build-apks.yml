@@ -53,7 +53,7 @@ jobs:
             local OUT_NAME="$5"
             local WITH_NOTIF="$6"
 
-            mkdir -p "/tmp/$APP_DIR/www"
+            mkdir -p "/tmp/$APP_DIR/www" "/tmp/$APP_DIR/assets"
             echo "<!DOCTYPE html><html><body>Mavizade</body></html>" > "/tmp/$APP_DIR/www/index.html"
             cd "/tmp/$APP_DIR"
             npm init -y > /dev/null
@@ -76,6 +76,15 @@ jobs:
           EOF
 
             npx cap add android
+
+            if [ -f "$GITHUB_WORKSPACE/$SUB_PATH/icon.png" ]; then
+              cp "$GITHUB_WORKSPACE/$SUB_PATH/icon.png" "/tmp/$APP_DIR/assets/icon.png"
+              npx @capacitor/assets generate --android --iconBackgroundColor '#0284c7'
+            elif [ -f "$GITHUB_WORKSPACE/$SUB_PATH/icon.jpg" ]; then
+              cp "$GITHUB_WORKSPACE/$SUB_PATH/icon.jpg" "/tmp/$APP_DIR/assets/icon.jpg"
+              npx @capacitor/assets generate --android --iconBackgroundColor '#0284c7'
+            fi
+
             npx cap sync android
             cp /tmp/signing/google-services.json android/app/google-services.json
 
