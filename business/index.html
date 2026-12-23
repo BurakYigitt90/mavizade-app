@@ -21,7 +21,6 @@
     body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
     .hidden { display: none !important; }
 
-    /* Header */
     header {
       background: var(--primary);
       color: #fff;
@@ -43,7 +42,6 @@
       background: rgba(255,255,255,0.2);
     }
 
-    /* Container & Cards */
     .container { padding: 14px; max-width: 720px; margin: 0 auto; }
     .card {
       background: var(--card);
@@ -56,7 +54,6 @@
     .card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
     .muted { color: var(--muted); font-size: 13px; }
 
-    /* Forms & Buttons */
     input, select, textarea {
       width: 100%;
       padding: 10px 12px;
@@ -84,7 +81,6 @@
     .row { display: flex; gap: 8px; align-items: center; }
     .row > * { flex: 1; }
 
-    /* Status Badges */
     .status-pill {
       display: inline-block;
       padding: 3px 9px;
@@ -97,14 +93,12 @@
     .st-onway { background: #ede9fe; color: #5b21b6; }
     .st-delivered { background: #dcfce7; color: #166534; }
 
-    /* Product Thumb */
     .prod-row { display: flex; gap: 12px; align-items: center; }
     .prod-img {
       width: 64px; height: 64px; border-radius: 8px;
       object-fit: cover; background: #e2e8f0; flex-shrink: 0;
     }
 
-    /* Bottom Nav */
     nav.bottom-nav {
       position: fixed;
       bottom: 0; left: 0; right: 0;
@@ -128,7 +122,6 @@
     }
     nav.bottom-nav button.active { color: var(--primary); font-weight: 700; }
 
-    /* Login & Modal */
     .login-wrap {
       min-height: 100vh;
       display: flex;
@@ -158,7 +151,6 @@
     <a id="updateLink" href="../index.html" style="background:#0284c7; color:#fff; padding:12px 20px; border-radius:8px; text-decoration:none; font-weight:700;">Güncelle</a>
   </div>
 
-  <!-- Toast Bildirim -->
   <div id="toast" class="toast hidden"></div>
 
   <!-- Giriş Ekranı -->
@@ -182,7 +174,7 @@
     <header>
       <h1 id="headerTitle">Mavizade İş Yeri</h1>
       <div style="display:flex; gap:6px; align-items:center;">
-        <button id="btnEnableNotif" type="button" style="background:rgba(255,255,255,0.22); color:#fff; padding:4px 9px; font-size:12px; border-radius:999px;">🔔 Bildirim</button>
+        <button id="btnEnableNotif" type="button" style="background:rgba(255,255,255,0.22); color:#fff; padding:4px 9px; font-size:12px; border-radius:999px;">🔔 İzin Ver</button>
         <span id="headerStatus" class="badge-status">Açık</span>
       </div>
     </header>
@@ -212,7 +204,7 @@
 
           <div class="row">
             <div>
-              <label>Normal Fiyat (₺)</label>
+              <label id="prodPriceLabel">İadesiz Fiyat (₺)</label>
               <input type="number" id="prodPrice" placeholder="120" step="0.01" />
             </div>
             <div>
@@ -293,7 +285,7 @@
       signInWithPopup, onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getDatabase, ref, onValue, set, push, update, remove, get
+      getDatabase, ref, onValue, push, update, remove, get
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const APP_VERSION = "1.0.0";
@@ -363,8 +355,7 @@
     $("btnGoogleLogin").addEventListener("click", async () => {
       $("loginError").textContent = "";
       try {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
+        await signInWithPopup(auth, new GoogleAuthProvider());
       } catch (e) {
         $("loginError").textContent = "Google girişi başarısız: " + e.message;
       }
@@ -403,44 +394,63 @@
         $("headerStatus").textContent = s.isOpen === false ? "Kapalı" : "Açık";
       });
 
-      // Bildirim izni butonu
+      // Capacitor LocalNotifications (Sadece İş Yeri Android APK için)
+      const LocalNotif = window.Capacitor?.Plugins?.LocalNotifications;
       const btnNotif = $("btnEnableNotif");
+
+      async function checkNotifPermission() {
+        if (LocalNotif) {
+          const perm = await LocalNotif.checkPermissions();
+          return perm.display === "granted";
+        }
+        return "Notification" in window && Notification.permission === "granted";
+      }
+
       if (btnNotif) {
-        const updateNotifLabel = () => {
-          if (!("Notification" in window)) {
-            btnNotif.textContent = "🔔 Ses";
-            return;
-          }
-          btnNotif.textContent = Notification.permission === "granted" ? "🔔 Açık" : "🔔 İzin Ver";
+        const updateNotifLabel = async () => {
+          const granted = await checkNotifPermission();
+          btnNotif.textContent = granted ? "🔔 Açık" : "🔔 İzin Ver";
         };
         updateNotifLabel();
+
         btnNotif.addEventListener("click", async () => {
-          if ("Notification" in window && Notification.permission !== "granted") {
+          if (LocalNotif) {
+            const res = await LocalNotif.requestPermissions();
+            toast(res.display === "granted" ? "Bildirimler açıldı!" : "Bildirim izni verilmedi");
+          } else if ("Notification" in window && Notification.permission !== "granted") {
             await Notification.requestPermission();
           }
-          updateNotifLabel();
-          toast("Yeni sipariş bildirimleri aktif");
+          await updateNotifLabel();
         });
       }
 
-      // Siparişler (Sadece İş Yeri için yeni sipariş bildirimi + titreşim)
+      // Siparişler (Sadece İş Yeri için yeni sipariş bildirimi + telefonun kendi sesi)
       let ordersInitialized = false;
       let knownOrderIds = new Set();
 
-      function notifyNewOrder(order) {
+      async function notifyNewOrder(order) {
         const title = "💧 Yeni Sipariş Geldi!";
         const body = `${order.customerName || "Müşteri"} · ${order.total || 0} ₺`;
 
-        if ("Notification" in window && Notification.permission === "granted") {
+        if (LocalNotif) {
           try {
-            new Notification(title, {
-              body,
-              tag: "new-order-" + (order.createdAt || Date.now()),
-              renotify: true
+            await LocalNotif.schedule({
+              notifications: [
+                {
+                  id: Math.floor(Date.now() % 2147483647),
+                  title,
+                  body,
+                  schedule: { at: new Date(Date.now() + 200) }
+                }
+              ]
             });
           } catch (e) {
-            console.log("Notification error:", e);
+            console.log("LocalNotif error:", e);
           }
+        } else if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification(title, { body, tag: "new-order-" + (order.createdAt || Date.now()), renotify: true });
+          } catch (e) {}
         }
 
         toast(`${title} ${body}`);
@@ -527,10 +537,14 @@
       toast("Sipariş durumu güncellendi");
     };
 
-    // Ürün Formu & Fotoğraf Küçültme (Base64)
-    $("prodHasReturn").addEventListener("change", () => {
-      $("returnPricesBox").classList.toggle("hidden", $("prodHasReturn").value !== "true");
-    });
+    // Ürün Formu: Sadece damacana için "İadesiz Fiyat"
+    function syncPriceLabel() {
+      const isDamacana = $("prodHasReturn").value === "true";
+      $("returnPricesBox").classList.toggle("hidden", !isDamacana);
+      $("prodPriceLabel").textContent = isDamacana ? "İadesiz Fiyat (₺)" : "Fiyat (₺)";
+    }
+    $("prodHasReturn").addEventListener("change", syncPriceLabel);
+    syncPriceLabel();
 
     $("prodImageInput").addEventListener("change", e => {
       const file = e.target.files[0];
@@ -562,7 +576,7 @@
       $("prodSameReturnPrice").value = "";
       $("prodDiffReturnPrice").value = "";
       $("prodHasReturn").value = "true";
-      $("returnPricesBox").classList.remove("hidden");
+      syncPriceLabel();
       $("prodImageInput").value = "";
       $("prodImageData").value = "";
       $("prodImagePreview").classList.add("hidden");
@@ -610,8 +624,12 @@
           <img class="prod-img" src="${p.image || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%23e0f2fe'/><text x='50%25' y='55%25' text-anchor='middle' font-size='26'>💧</text></svg>"}" />
           <div style="flex:1;">
             <strong>${p.name}</strong>
-            <div class="muted">Normal: ${p.price} ₺</div>
-            ${p.hasReturn ? `<div class="muted">Aynı İade: ${p.sameBrandReturnPrice} ₺ | Farklı İade: ${p.diffBrandReturnPrice} ₺</div>` : `<div class="muted">İadesiz ürün</div>`}
+            ${p.hasReturn ? `
+              <div class="muted">İadesiz: ${p.price} ₺</div>
+              <div class="muted">Aynı İade: ${p.sameBrandReturnPrice} ₺ | Farklı İade: ${p.diffBrandReturnPrice} ₺</div>
+            ` : `
+              <div class="muted">Fiyat: ${p.price} ₺</div>
+            `}
             <div class="row" style="margin-top:6px;">
               <button class="btn-sm btn-primary" onclick="window.editProduct('${id}')">Düzenle</button>
               <button class="btn-sm btn-danger" onclick="window.deleteProduct('${id}')">Sil</button>
@@ -627,7 +645,7 @@
       $("prodName").value = p.name || "";
       $("prodPrice").value = p.price ?? "";
       $("prodHasReturn").value = p.hasReturn ? "true" : "false";
-      $("returnPricesBox").classList.toggle("hidden", !p.hasReturn);
+      syncPriceLabel();
       $("prodSameReturnPrice").value = p.sameBrandReturnPrice ?? "";
       $("prodDiffReturnPrice").value = p.diffBrandReturnPrice ?? "";
       $("prodImageData").value = p.image || "";
@@ -646,7 +664,6 @@
       toast("Ürün silindi");
     };
 
-    // Müşteriler Render
     function renderCustomers(customers) {
       const entries = Object.entries(customers);
       if (!entries.length) {
@@ -661,7 +678,6 @@
         </div>`).join("");
     }
 
-    // Ayarları Kaydet
     $("btnSaveSettings").addEventListener("click", async () => {
       await update(ref(db, `dealers/${DEALER_ID}/settings`), {
         dealerName: $("setDealerName").value.trim(),
