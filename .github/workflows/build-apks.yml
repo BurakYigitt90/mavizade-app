@@ -1,0 +1,99 @@
+name: Build Mavizade APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/build-apks.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repo indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Java 21 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Keystore ve google-services.json hazirla
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          mkdir -p /tmp/signing
+          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/signing/release.jks
+          echo "$GOOGLE_SERVICES_JSON" > /tmp/signing/google-services.json
+
+      - name: Capacitor Business ve Customer APK derle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SITE_BASE: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+        run: |
+          build_one() {
+            local APP_DIR="$1"
+            local APP_ID="$2"
+            local APP_NAME="$3"
+            local SUB_PATH="$4"
+            local OUT_NAME="$5"
+
+            mkdir -p "/tmp/$APP_DIR/www"
+            echo "<!DOCTYPE html><html><body>Mavizade</body></html>" > "/tmp/$APP_DIR/www/index.html"
+            cd "/tmp/$APP_DIR"
+            npm init -y > /dev/null
+            npm install @capacitor/core @capacitor/cli @capacitor/android > /dev/null
+
+            cat > capacitor.config.json <<EOF
+          {
+            "appId": "$APP_ID",
+            "appName": "$APP_NAME",
+            "webDir": "www",
+            "server": {
+              "url": "$SITE_BASE/$SUB_PATH/",
+              "cleartext": false
+            }
+          }
+          EOF
+
+            npx cap add android
+            cp /tmp/signing/google-services.json android/app/google-services.json
+
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file=/tmp/signing/release.jks \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+            mkdir -p "$GITHUB_WORKSPACE/dist"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/$OUT_NAME"
+          }
+
+          build_one "biz" "com.mavizade.business" "Mavizade Is Yeri" "business" "mavizade-is-yeri.apk"
+          build_one "cust" "com.mavizade.customer" "Mavizade Su" "customer" "mavizade-musteri.apk"
+
+      - name: GitHub Release (Latest) guncelle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Mavizade Su Guncel APK"
+          files: |
+            dist/mavizade-is-yeri.apk
+            dist/mavizade-musteri.apk
+          make_latest: "true"
