@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Mavizade İş Yeri | Lidya Meşrubat</title>
   <style>
     :root {
@@ -18,13 +18,17 @@
       --danger: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(80px + env(safe-area-inset-bottom, 20px));
+    }
     .hidden { display: none !important; }
 
     header {
       background: var(--primary);
       color: #fff;
-      padding: 14px 16px;
+      padding: calc(14px + env(safe-area-inset-top, 28px)) 16px 14px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -105,7 +109,8 @@
       background: #fff;
       border-top: 1px solid var(--border);
       display: flex;
-      height: 64px;
+      height: calc(64px + env(safe-area-inset-bottom, 20px));
+      padding-bottom: env(safe-area-inset-bottom, 20px);
       z-index: 30;
     }
     nav.bottom-nav button {
@@ -127,7 +132,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: calc(20px + env(safe-area-inset-top, 28px)) 20px calc(20px + env(safe-area-inset-bottom, 20px));
     }
     .login-card { width: 100%; max-width: 380px; }
     .force-update {
@@ -136,9 +141,10 @@
       align-items: center; justify-content: center; text-align: center; padding: 24px;
     }
     .toast {
-      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      position: fixed; top: calc(74px + env(safe-area-inset-top, 28px)); left: 50%; transform: translateX(-50%);
       background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
       font-size: 13px; z-index: 90; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      max-width: 90vw; text-align: center;
     }
   </style>
 </head>
@@ -313,7 +319,6 @@
       setTimeout(() => el.classList.add("hidden"), 2500);
     };
 
-    // Versiyon kontrolü
     function compareVersions(a, b) {
       const pa = String(a).split(".").map(Number);
       const pb = String(b).split(".").map(Number);
@@ -330,7 +335,6 @@
       }
     });
 
-    // Alt sekme geçişleri
     document.querySelectorAll("nav.bottom-nav button").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
@@ -342,7 +346,6 @@
       });
     });
 
-    // Giriş İşlemleri
     $("btnEmailLogin").addEventListener("click", async () => {
       $("loginError").textContent = "";
       try {
@@ -383,7 +386,6 @@
     });
 
     function startListeners() {
-      // Ayarlar
       onValue(ref(db, `dealers/${DEALER_ID}/settings`), snap => {
         const s = snap.val() || {};
         $("setDealerName").value = s.dealerName || "";
@@ -394,68 +396,82 @@
         $("headerStatus").textContent = s.isOpen === false ? "Kapalı" : "Açık";
       });
 
-      // Capacitor LocalNotifications (Sadece İş Yeri Android APK için)
       const LocalNotif = window.Capacitor?.Plugins?.LocalNotifications;
       const btnNotif = $("btnEnableNotif");
+      const CHANNEL_ID = "mavizade_orders";
 
-      async function checkNotifPermission() {
-        if (LocalNotif) {
-          const perm = await LocalNotif.checkPermissions();
-          return perm.display === "granted";
-        }
-        return "Notification" in window && Notification.permission === "granted";
+      async function ensureChannel() {
+        if (!LocalNotif || !LocalNotif.createChannel) return;
+        try {
+          await LocalNotif.createChannel({
+            id: CHANNEL_ID,
+            name: "Yeni Siparişler",
+            description: "Mavizade yeni sipariş bildirimleri",
+            importance: 5,
+            visibility: 1,
+            vibration: true
+          });
+        } catch (e) {}
       }
 
-      if (btnNotif) {
-        const updateNotifLabel = async () => {
-          const granted = await checkNotifPermission();
-          btnNotif.textContent = granted ? "🔔 Açık" : "🔔 İzin Ver";
-        };
-        updateNotifLabel();
-
-        btnNotif.addEventListener("click", async () => {
-          if (LocalNotif) {
-            const res = await LocalNotif.requestPermissions();
-            toast(res.display === "granted" ? "Bildirimler açıldı!" : "Bildirim izni verilmedi");
-          } else if ("Notification" in window && Notification.permission !== "granted") {
-            await Notification.requestPermission();
-          }
-          await updateNotifLabel();
-        });
-      }
-
-      // Siparişler (Sadece İş Yeri için yeni sipariş bildirimi + telefonun kendi sesi)
-      let ordersInitialized = false;
-      let knownOrderIds = new Set();
-
-      async function notifyNewOrder(order) {
-        const title = "💧 Yeni Sipariş Geldi!";
-        const body = `${order.customerName || "Müşteri"} · ${order.total || 0} ₺`;
-
+      async function sendNotification(title, body) {
         if (LocalNotif) {
           try {
+            await ensureChannel();
             await LocalNotif.schedule({
               notifications: [
                 {
                   id: Math.floor(Date.now() % 2147483647),
                   title,
                   body,
-                  schedule: { at: new Date(Date.now() + 200) }
+                  channelId: CHANNEL_ID,
+                  schedule: { at: new Date(Date.now() + 500) }
                 }
               ]
             });
           } catch (e) {
-            console.log("LocalNotif error:", e);
+            toast("Bildirim hatası: " + e.message);
           }
         } else if ("Notification" in window && Notification.permission === "granted") {
           try {
-            new Notification(title, { body, tag: "new-order-" + (order.createdAt || Date.now()), renotify: true });
+            new Notification(title, { body, tag: "order-" + Date.now(), renotify: true });
           } catch (e) {}
         }
-
         toast(`${title} ${body}`);
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       }
+
+      if (btnNotif) {
+        const updateNotifLabel = async () => {
+          if (LocalNotif) {
+            const perm = await LocalNotif.checkPermissions();
+            btnNotif.textContent = perm.display === "granted" ? "🔔 Test" : "🔔 İzin Ver";
+          } else {
+            btnNotif.textContent = ("Notification" in window && Notification.permission === "granted") ? "🔔 Test" : "🔔 İzin Ver";
+          }
+        };
+        updateNotifLabel();
+
+        btnNotif.addEventListener("click", async () => {
+          if (LocalNotif) {
+            const perm = await LocalNotif.checkPermissions();
+            if (perm.display !== "granted") {
+              await LocalNotif.requestPermissions();
+            }
+            await ensureChannel();
+            await sendNotification("💧 Test Bildirimi", "İş yeri bildirimleri çalışıyor!");
+          } else if ("Notification" in window && Notification.permission !== "granted") {
+            await Notification.requestPermission();
+            await sendNotification("💧 Test Bildirimi", "Web bildirimleri çalışıyor!");
+          } else {
+            toast("LocalNotif bulunamadı (APK eski olabilir)");
+          }
+          await updateNotifLabel();
+        });
+      }
+
+      let ordersInitialized = false;
+      let knownOrderIds = new Set();
 
       onValue(ref(db, `dealers/${DEALER_ID}/orders`), snap => {
         const data = snap.val() || {};
@@ -464,7 +480,8 @@
         if (ordersInitialized) {
           currentIds.forEach(id => {
             if (!knownOrderIds.has(id) && data[id]?.status === "pending") {
-              notifyNewOrder(data[id]);
+              const o = data[id];
+              sendNotification("💧 Yeni Sipariş Geldi!", `${o.customerName || "Müşteri"} · ${o.total || 0} ₺`);
             }
           });
         } else {
@@ -476,18 +493,15 @@
         renderOrders();
       });
 
-      // Ürünler
       onValue(ref(db, `dealers/${DEALER_ID}/products`), snap => {
         renderProducts(snap.val() || {});
       });
 
-      // Müşteriler
       onValue(ref(db, `dealers/${DEALER_ID}/customers`), snap => {
         renderCustomers(snap.val() || {});
       });
     }
 
-    // Sipariş Render & Güncelleme
     $("orderFilter").addEventListener("change", renderOrders);
     const statusMap = {
       pending: ["Bekliyor", "st-pending"],
@@ -537,7 +551,6 @@
       toast("Sipariş durumu güncellendi");
     };
 
-    // Ürün Formu: Sadece damacana için "İadesiz Fiyat"
     function syncPriceLabel() {
       const isDamacana = $("prodHasReturn").value === "true";
       $("returnPricesBox").classList.toggle("hidden", !isDamacana);
