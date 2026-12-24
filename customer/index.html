@@ -2,8 +2,8 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mavizade Su Sipariş | Lidya Meşrubat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mavizade Su | Sipariş</title>
   <style>
     :root {
       --primary: #0284c7;
@@ -17,13 +17,17 @@
       --danger: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(80px + env(safe-area-inset-bottom, 20px));
+    }
     .hidden { display: none !important; }
 
     header {
       background: var(--primary);
       color: #fff;
-      padding: 14px 16px;
+      padding: calc(14px + env(safe-area-inset-top, 28px)) 16px 14px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -33,108 +37,84 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
     header h1 { font-size: 17px; font-weight: 700; }
-    header .badge-status {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      background: rgba(255,255,255,0.2);
+    .badge-status {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      font-weight: 600; background: rgba(255,255,255,0.2);
     }
 
-    .container { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .container { padding: 14px; max-width: 680px; margin: 0 auto; }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     }
     .card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
     .muted { color: var(--muted); font-size: 13px; }
 
     input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-      margin-top: 6px;
-      margin-bottom: 10px;
-      background: #fff;
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; margin-top: 6px; margin-bottom: 10px; background: #fff;
     }
-    label { font-size: 13px; font-weight: 600; color: var(--text); }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    label { font-size: 13px; font-weight: 600; }
+    button { border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-primary { background: var(--primary); color: #fff; width: 100%; }
-    .btn-primary:active { background: var(--primary-dark); }
-    .btn-success { background: var(--success); color: #fff; width: 100%; }
-    .btn-google { background: #fff; color: var(--text); border: 1px solid var(--border); width: 100%; margin-top: 8px; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); width: 100%; margin-top: 8px; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 6px; }
     .row { display: flex; gap: 8px; align-items: center; }
-    .row > * { flex: 1; }
 
-    .auth-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .auth-tabs button { flex: 1; background: #e2e8f0; color: var(--text); font-size: 12px; padding: 8px; }
-    .auth-tabs button.active { background: var(--primary); color: #fff; }
-
-    .prod-row { display: flex; gap: 12px; align-items: flex-start; }
-    .prod-img {
-      width: 72px; height: 72px; border-radius: 10px;
-      object-fit: cover; background: #e0f2fe; flex-shrink: 0;
-    }
-
-    .status-pill {
-      display: inline-block; padding: 3px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 700;
-    }
+    .prod-img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: #e0f2fe; flex-shrink: 0; }
+    .status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .st-pending { background: #fef3c7; color: #92400e; }
     .st-preparing { background: #e0f2fe; color: #075985; }
     .st-onway { background: #ede9fe; color: #5b21b6; }
     .st-delivered { background: #dcfce7; color: #166534; }
 
     nav.bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: #fff; border-top: 1px solid var(--border);
-      display: flex; height: 64px; z-index: 30;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      height: calc(64px + env(safe-area-inset-bottom, 20px));
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+      z-index: 30;
     }
     nav.bottom-nav button {
       flex: 1; background: none; color: var(--muted); border-radius: 0;
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; font-size: 11px; gap: 3px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11px; gap: 3px; position: relative;
     }
     nav.bottom-nav button.active { color: var(--primary); font-weight: 700; }
+    .cart-badge {
+      position: absolute; top: 6px; right: 24%; background: var(--danger);
+      color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px;
+    }
 
     .login-wrap {
-      min-height: 100vh; display: flex; align-items: center;
-      justify-content: center; padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + env(safe-area-inset-top, 28px)) 20px calc(20px + env(safe-area-inset-bottom, 20px));
     }
-    .login-card { width: 100%; max-width: 390px; }
-    .force-update {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.92);
-      color: #fff; z-index: 100; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center; padding: 24px;
-    }
+    .login-card { width: 100%; max-width: 380px; }
     .toast {
-      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
-      font-size: 13px; z-index: 90; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      position: fixed; top: calc(74px + env(safe-area-inset-top, 28px)); left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 90;
+      max-width: 90vw; text-align: center;
+    }
+    .force-update {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.92); color: #fff; z-index: 100;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
     }
   </style>
 </head>
 <body>
 
-  <!-- Zorunlu Güncelleme -->
   <div id="forceUpdateScreen" class="force-update hidden">
     <h2 style="margin-bottom:10px;">Güncelleme Gerekli</h2>
-    <p style="margin-bottom:18px; color:#cbd5e1;">Sipariş vermeye devam etmek için lütfen uygulamanın yeni sürümünü yükleyin.</p>
+    <p style="margin-bottom:18px; color:#cbd5e1;">Devam etmek için uygulamanın yeni sürümünü yükleyin.</p>
     <a href="../index.html" style="background:#0284c7; color:#fff; padding:12px 20px; border-radius:8px; text-decoration:none; font-weight:700;">Güncelle</a>
   </div>
 
@@ -144,31 +124,16 @@
   <div id="loginView" class="login-wrap">
     <div class="card login-card">
       <h2 style="color:var(--primary); margin-bottom:4px;">Mavizade Su</h2>
-      <p class="muted" style="margin-bottom:14px;">Hızlı ve Güvenli Su Siparişi</p>
+      <p class="muted" style="margin-bottom:16px;">Hızlı Damacana ve Su Siparişi</p>
 
-      <div class="auth-tabs">
-        <button id="modePhoneBtn" class="active" type="button">Telefon ile</button>
-        <button id="modeEmailBtn" type="button">E-posta ile</button>
-      </div>
-
-      <div id="phoneInputBox">
-        <label>Telefon Numarası</label>
-        <input type="tel" id="authPhone" placeholder="05XX XXX XX XX" />
-      </div>
-      <div id="emailInputBox" class="hidden">
-        <label>E-posta</label>
-        <input type="email" id="authEmail" placeholder="ornek@mail.com" />
-      </div>
-
-      <label>Şifre (en az 6 karakter)</label>
+      <label>E-posta</label>
+      <input type="email" id="authEmail" placeholder="ornek@mail.com" />
+      <label>Şifre</label>
       <input type="password" id="authPassword" placeholder="••••••••" />
-
-      <div class="row" style="margin-bottom:6px;">
-        <button class="btn-primary" id="btnLogin">Giriş Yap</button>
-        <button class="btn-success" id="btnRegister">Kayıt Ol</button>
-      </div>
-      <button class="btn-google" id="btnGoogleLogin">Google ile Devam Et</button>
-      <p id="loginError" class="muted" style="color:var(--danger); margin-top:10px;"></p>
+      <button class="btn-primary" id="btnEmailLogin">Giriş Yap</button>
+      <button class="btn-outline" id="btnEmailRegister">Yeni Hesap Oluştur</button>
+      <button class="btn-outline" id="btnGoogleLogin">Google ile Giriş Yap</button>
+      <p id="authError" class="muted" style="color:var(--danger); margin-top:10px;"></p>
     </div>
   </div>
 
@@ -180,30 +145,35 @@
     </header>
 
     <div class="container">
-      <!-- 1. ÜRÜNLER & SEPET -->
-      <section id="tab-shop">
-        <div id="closedBanner" class="card hidden" style="background:#fee2e2; border-color:#fecaca; color:#991b1b;">
-          <strong>Dükkanımız şu an kapalıdır.</strong> Yeni siparişler çalışma saatlerinde alınacaktır.
+      <!-- 1. ÜRÜNLER -->
+      <section id="tab-products">
+        <div id="closedBanner" class="card hidden" style="background:#fee2e2; border-color:#fca5a5;">
+          <strong>Dükkan şu an kapalı.</strong>
+          <p class="muted" style="color:#991b1b;">Sipariş alımı geçici olarak durdurulmuştur.</p>
         </div>
-
         <div id="productsList"><p class="muted">Ürünler yükleniyor...</p></div>
+      </section>
 
-        <div id="cartCard" class="card hidden" style="border:2px solid var(--primary);">
-          <div class="card-title">🛒 Sepetim</div>
-          <div id="cartItems"></div>
-          <p style="font-weight:700; font-size:16px; margin:10px 0;" id="cartTotal">Toplam: 0 ₺</p>
-          <label>Teslimat Notu (İsteğe bağlı)</label>
-          <input type="text" id="orderNote" placeholder="Örn: Zile basmayın, kapıya bırakın" />
-          <button class="btn-success" id="btnPlaceOrder">Siparişi Onayla</button>
+      <!-- 2. SEPET -->
+      <section id="tab-cart" class="hidden">
+        <div id="cartItems"><p class="muted">Sepetiniz boş.</p></div>
+        <div id="cartSummary" class="card hidden">
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <strong>Toplam</strong>
+            <strong id="cartTotal">0 ₺</strong>
+          </div>
+          <label>Teslimat Notu (Opsiyonel)</label>
+          <input type="text" id="orderNote" placeholder="Örn: Zili çalmayın, kapıya bırakın" />
+          <button class="btn-primary" id="btnPlaceOrder">Siparişi Onayla</button>
         </div>
       </section>
 
-      <!-- 2. SİPARİŞLERİM -->
+      <!-- 3. SİPARİŞLERİM -->
       <section id="tab-orders" class="hidden">
-        <div id="myOrdersList"><p class="muted">Siparişleriniz yükleniyor...</p></div>
+        <div id="myOrdersList"><p class="muted">Henüz siparişiniz yok.</p></div>
       </section>
 
-      <!-- 3. PROFİL & ADRES -->
+      <!-- 4. PROFİL -->
       <section id="tab-profile" class="hidden">
         <div class="card">
           <div class="card-title">Teslimat Bilgilerim</div>
@@ -212,24 +182,19 @@
           <label>Telefon</label>
           <input type="tel" id="profPhone" placeholder="05XX XXX XX XX" />
           <label>Açık Adres</label>
-          <textarea id="profAddress" rows="3" placeholder="Mahalle, sokak, bina no, kat, daire..."></textarea>
+          <textarea id="profAddress" rows="3" placeholder="Mahalle, sokak, bina no, daire..."></textarea>
           <button class="btn-primary" id="btnSaveProfile">Bilgileri Kaydet</button>
         </div>
-
         <div class="card">
-          <div class="card-title">İletişim</div>
-          <p class="muted" id="dealerRegionLabel" style="margin-bottom:8px;"></p>
-          <a id="dealerCallBtn" href="tel:" class="btn-google" style="display:block; text-align:center; text-decoration:none; padding:10px; border-radius:8px; font-weight:600;">📞 Bayiyi Ara</a>
-        </div>
-
-        <div class="card">
+          <p class="muted" id="userEmailLabel" style="margin-bottom:10px;"></p>
           <button class="btn-danger" style="width:100%;" id="btnLogout">Çıkış Yap</button>
         </div>
       </section>
     </div>
 
     <nav class="bottom-nav">
-      <button class="active" data-tab="shop"><span>💧</span>Ürünler</button>
+      <button class="active" data-tab="products"><span>💧</span>Ürünler</button>
+      <button data-tab="cart"><span>🛒</span>Sepet<span id="cartBadge" class="cart-badge hidden">0</span></button>
       <button data-tab="orders"><span>📦</span>Siparişlerim</button>
       <button data-tab="profile"><span>👤</span>Profil</button>
     </nav>
@@ -242,7 +207,7 @@
       GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getDatabase, ref, onValue, set, push, update
+      getDatabase, ref, onValue, push, set, update
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const APP_VERSION = "1.0.0";
@@ -255,7 +220,7 @@
       projectId: "mavizade-su-b294d",
       storageBucket: "mavizade-su-b294d.firebasestorage.app",
       messagingSenderId: "1024617453826",
-      appId: "1:1024617453826:android:ed5400b4e27390f692ca1b"
+      appId: "1:1024617453826:android:cd27f8e0c1953c4792ca1b"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -270,7 +235,6 @@
       setTimeout(() => el.classList.add("hidden"), 2500);
     };
 
-    // Versiyon kontrolü
     function compareVersions(a, b) {
       const pa = String(a).split(".").map(Number);
       const pb = String(b).split(".").map(Number);
@@ -287,76 +251,43 @@
       }
     });
 
-    // Sekme geçişleri
-    document.querySelectorAll("nav.bottom-nav button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const tab = btn.dataset.tab;
-        ["shop", "orders", "profile"].forEach(t => {
-          $("tab-" + t).classList.toggle("hidden", t !== tab);
-        });
+    function switchTab(tab) {
+      document.querySelectorAll("nav.bottom-nav button").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
       });
-    });
-
-    // Giriş modu (Telefon / E-posta)
-    let authMode = "phone";
-    $("modePhoneBtn").addEventListener("click", () => {
-      authMode = "phone";
-      $("modePhoneBtn").classList.add("active");
-      $("modeEmailBtn").classList.remove("active");
-      $("phoneInputBox").classList.remove("hidden");
-      $("emailInputBox").classList.add("hidden");
-    });
-    $("modeEmailBtn").addEventListener("click", () => {
-      authMode = "email";
-      $("modeEmailBtn").classList.add("active");
-      $("modePhoneBtn").classList.remove("active");
-      $("emailInputBox").classList.remove("hidden");
-      $("phoneInputBox").classList.add("hidden");
-    });
-
-    function getAuthEmail() {
-      if (authMode === "email") return $("authEmail").value.trim();
-      const digits = $("authPhone").value.replace(/\D/g, "");
-      if (digits.length < 10) return null;
-      return `${digits}@mavizade.app`;
+      ["products", "cart", "orders", "profile"].forEach(t => {
+        $("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
     }
+    document.querySelectorAll("nav.bottom-nav button").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
 
-    $("btnLogin").addEventListener("click", async () => {
-      $("loginError").textContent = "";
-      const email = getAuthEmail();
-      if (!email) return ($("loginError").textContent = "Geçerli bir telefon veya e-posta girin.");
+    $("btnEmailLogin").addEventListener("click", async () => {
+      $("authError").textContent = "";
       try {
-        await signInWithEmailAndPassword(auth, email, $("authPassword").value);
+        await signInWithEmailAndPassword(auth, $("authEmail").value.trim(), $("authPassword").value);
       } catch (e) {
-        $("loginError").textContent = "Giriş başarısız: " + e.message;
+        $("authError").textContent = "Giriş başarısız: " + e.message;
       }
     });
 
-    $("btnRegister").addEventListener("click", async () => {
-      $("loginError").textContent = "";
-      const email = getAuthEmail();
-      if (!email) return ($("loginError").textContent = "Geçerli bir telefon veya e-posta girin.");
+    $("btnEmailRegister").addEventListener("click", async () => {
+      $("authError").textContent = "";
       try {
-        const cred = await createUserWithEmailAndPassword(auth, email, $("authPassword").value);
-        if (authMode === "phone") {
-          await update(ref(db, `dealers/${DEALER_ID}/customers/${cred.user.uid}`), {
-            phone: $("authPhone").value.trim()
-          });
-        }
-        toast("Kayıt başarılı!");
+        await createUserWithEmailAndPassword(auth, $("authEmail").value.trim(), $("authPassword").value);
+        toast("Hesabınız oluşturuldu!");
       } catch (e) {
-        $("loginError").textContent = "Kayıt başarısız: " + e.message;
+        $("authError").textContent = "Kayıt başarısız: " + e.message;
       }
     });
 
     $("btnGoogleLogin").addEventListener("click", async () => {
-      $("loginError").textContent = "";
+      $("authError").textContent = "";
       try {
         await signInWithPopup(auth, new GoogleAuthProvider());
       } catch (e) {
-        $("loginError").textContent = "Google girişi başarısız: " + e.message;
+        $("authError").textContent = "Google girişi başarısız: " + e.message;
       }
     });
 
@@ -364,7 +295,7 @@
 
     let currentUser = null;
     let dealerOpen = true;
-    let productsCache = {};
+    let customerProfile = {};
     let cart = [];
 
     onAuthStateChanged(auth, user => {
@@ -376,136 +307,147 @@
       }
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
-      startListeners(user.uid);
+      $("userEmailLabel").textContent = user.email || user.uid;
+      startListeners();
     });
 
-    function startListeners(uid) {
-      // Bayi ayarları
+    function startListeners() {
       onValue(ref(db, `dealers/${DEALER_ID}/settings`), snap => {
         const s = snap.val() || {};
         dealerOpen = s.isOpen !== false;
         $("headerTitle").textContent = s.dealerName || "Mavizade Su";
         $("headerStatus").textContent = dealerOpen ? "Açık" : "Kapalı";
         $("closedBanner").classList.toggle("hidden", dealerOpen);
-        $("dealerRegionLabel").textContent = `Bölge: ${s.region || "-"}`;
-        $("dealerCallBtn").href = `tel:${s.phone || ""}`;
-        $("dealerCallBtn").textContent = `📞 Bayiyi Ara (${s.phone || "-"})`;
       });
 
-      // Profil
-      onValue(ref(db, `dealers/${DEALER_ID}/customers/${uid}`), snap => {
-        const c = snap.val() || {};
-        if (!$("profName").value) $("profName").value = c.name || currentUser.displayName || "";
-        if (!$("profPhone").value) $("profPhone").value = c.phone || "";
-        if (!$("profAddress").value) $("profAddress").value = c.address || "";
-      });
-
-      // Ürünler
       onValue(ref(db, `dealers/${DEALER_ID}/products`), snap => {
-        productsCache = snap.val() || {};
-        renderProducts();
+        renderProducts(snap.val() || {});
       });
 
-      // Müşterinin siparişleri
+      onValue(ref(db, `dealers/${DEALER_ID}/customers/${currentUser.uid}`), snap => {
+        customerProfile = snap.val() || {};
+        $("profName").value = customerProfile.name || "";
+        $("profPhone").value = customerProfile.phone || "";
+        $("profAddress").value = customerProfile.address || "";
+      });
+
       onValue(ref(db, `dealers/${DEALER_ID}/orders`), snap => {
         const all = snap.val() || {};
         const mine = Object.entries(all)
-          .filter(([_, o]) => o.customerUid === uid)
+          .filter(([_, o]) => o.customerId === currentUser.uid)
           .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
         renderMyOrders(mine);
       });
     }
 
-    function renderProducts() {
-      const entries = Object.entries(productsCache);
+    function renderProducts(products) {
+      window._products = products;
+      const entries = Object.entries(products);
       if (!entries.length) {
-        $("productsList").innerHTML = `<p class="muted">Şu an listelenen ürün yok.</p>`;
+        $("productsList").innerHTML = `<p class="muted">Şu an satışta ürün bulunmuyor.</p>`;
         return;
       }
       $("productsList").innerHTML = entries.map(([id, p]) => `
-        <div class="card prod-row">
-          <img class="prod-img" src="${p.image || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><rect width='72' height='72' fill='%23e0f2fe'/><text x='50%25' y='56%25' text-anchor='middle' font-size='30'>💧</text></svg>"}" />
-          <div style="flex:1;">
-            <strong>${p.name}</strong>
-            ${p.hasReturn ? `
-              <select id="ret-${id}" style="margin:6px 0 8px 0; font-size:12px;">
-                <option value="none">Boş Damacana Yok — ${p.price} ₺</option>
-                <option value="same">Aynı Marka İadeli — ${p.sameBrandReturnPrice} ₺</option>
-                <option value="diff">Farklı Marka İadeli — ${p.diffBrandReturnPrice} ₺</option>
-              </select>` : `<div class="muted" style="margin:4px 0 8px 0;">Fiyat: ${p.price} ₺</div>`}
-            <button class="btn-primary btn-sm" onclick="window.addToCart('${id}')">Sepete Ekle</button>
+        <div class="card">
+          <div class="row" style="align-items:flex-start; gap:12px;">
+            <img class="prod-img" src="${p.image || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><rect width='72' height='72' fill='%23e0f2fe'/><text x='50%25' y='55%25' text-anchor='middle' font-size='28'>💧</text></svg>"}" />
+            <div style="flex:1;">
+              <div class="card-title" style="margin-bottom:4px;">${p.name}</div>
+              ${p.hasReturn ? `
+                <select id="ret-${id}" style="margin-top:4px;">
+                  <option value="none">İadesiz Fiyat — ${p.price} ₺</option>
+                  <option value="same">Aynı Marka İadeli — ${p.sameBrandReturnPrice} ₺</option>
+                  <option value="diff">Farklı Marka İadeli — ${p.diffBrandReturnPrice} ₺</option>
+                </select>
+              ` : `
+                <p style="font-weight:700; margin:6px 0;">${p.price} ₺</p>
+              `}
+              <button class="btn-primary btn-sm" style="margin-top:4px;" onclick="window.addToCart('${id}')">Sepete Ekle</button>
+            </div>
           </div>
         </div>`).join("");
     }
 
     window.addToCart = id => {
-      const p = productsCache[id];
+      const p = (window._products || {})[id];
       if (!p) return;
-      let price = p.price;
+      let price = Number(p.price);
       let returnType = "none";
-      let returnTypeLabel = "Standart";
+      let returnTypeLabel = p.hasReturn ? "İadesiz" : "Standart";
 
       if (p.hasReturn) {
-        returnType = $(`ret-${id}`).value;
-        if (returnType === "same") {
-          price = p.sameBrandReturnPrice;
-          returnTypeLabel = "Aynı Marka İadeli";
-        } else if (returnType === "diff") {
-          price = p.diffBrandReturnPrice;
-          returnTypeLabel = "Farklı Marka İadeli";
-        } else {
-          returnTypeLabel = "Boş İadesiz";
-        }
+        const sel = $("ret-" + id)?.value || "none";
+        returnType = sel;
+        if (sel === "same") { price = Number(p.sameBrandReturnPrice); returnTypeLabel = "Aynı İade"; }
+        else if (sel === "diff") { price = Number(p.diffBrandReturnPrice); returnTypeLabel = "Farklı İade"; }
       }
 
-      const existing = cart.find(i => i.id === id && i.returnType === returnType);
+      const existing = cart.find(c => c.id === id && c.returnType === returnType);
       if (existing) existing.qty += 1;
       else cart.push({ id, name: p.name, price, qty: 1, returnType, returnTypeLabel });
-      renderCart();
-      toast(`${p.name} sepete eklendi`);
-    };
 
-    window.removeFromCart = idx => {
-      cart.splice(idx, 1);
       renderCart();
+      toast("Sepete eklendi");
     };
 
     function renderCart() {
+      const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+      const totalAmt = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      $("cartBadge").textContent = totalQty;
+      $("cartBadge").classList.toggle("hidden", totalQty === 0);
+
       if (!cart.length) {
-        $("cartCard").classList.add("hidden");
+        $("cartItems").innerHTML = `<p class="muted">Sepetiniz boş.</p>`;
+        $("cartSummary").classList.add("hidden");
         return;
       }
-      $("cartCard").classList.remove("hidden");
-      let total = 0;
-      $("cartItems").innerHTML = cart.map((it, idx) => {
-        const sub = it.price * it.qty;
-        total += sub;
-        return `
-          <div class="row" style="justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:1px solid var(--border);">
-            <span style="flex:2;">${it.qty}x ${it.name} <small class="muted">(${it.returnTypeLabel})</small></span>
-            <strong style="flex:0 0 auto;">${sub} ₺</strong>
-            <button class="btn-danger btn-sm" style="flex:0 0 auto;" onclick="window.removeFromCart(${idx})">×</button>
-          </div>`;
-      }).join("");
-      $("cartTotal").textContent = `Toplam: ${total} ₺`;
+      $("cartSummary").classList.remove("hidden");
+      $("cartTotal").textContent = `${totalAmt} ₺`;
+      $("cartItems").innerHTML = cart.map((c, idx) => `
+        <div class="card row" style="justify-content:space-between;">
+          <div>
+            <strong>${c.name}</strong>
+            <div class="muted">${c.returnTypeLabel} · ${c.price} ₺</div>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn-sm btn-outline" style="width:32px; margin:0;" onclick="window.chgQty(${idx}, -1)">-</button>
+            <strong>${c.qty}</strong>
+            <button class="btn-sm btn-outline" style="width:32px; margin:0;" onclick="window.chgQty(${idx}, 1)">+</button>
+          </div>
+        </div>`).join("");
     }
 
+    window.chgQty = (idx, delta) => {
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    };
+
+    $("btnSaveProfile").addEventListener("click", async () => {
+      const data = {
+        name: $("profName").value.trim(),
+        phone: $("profPhone").value.trim(),
+        address: $("profAddress").value.trim(),
+        updatedAt: Date.now()
+      };
+      await update(ref(db, `dealers/${DEALER_ID}/customers/${currentUser.uid}`), data);
+      toast("Profil kaydedildi");
+    });
+
     $("btnPlaceOrder").addEventListener("click", async () => {
-      if (!dealerOpen) return toast("Dükkanımız şu an kapalı.");
-      const name = $("profName").value.trim();
-      const phone = $("profPhone").value.trim();
-      const address = $("profAddress").value.trim();
-      if (!name || !phone || !address) {
-        toast("Lütfen önce Profil sekmesinden ad, telefon ve adres girin!");
-        document.querySelector('nav.bottom-nav button[data-tab="profile"]').click();
+      if (!dealerOpen) return toast("Dükkan şu an kapalı");
+      if (!cart.length) return toast("Sepetiniz boş");
+      if (!customerProfile.name || !customerProfile.phone || !customerProfile.address) {
+        toast("Önce Profil sekmesinden adresinizi kaydedin");
+        switchTab("profile");
         return;
       }
-      const total = cart.reduce((s, it) => s + it.price * it.qty, 0);
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
       await push(ref(db, `dealers/${DEALER_ID}/orders`), {
-        customerUid: currentUser.uid,
-        customerName: name,
-        phone,
-        address,
+        customerId: currentUser.uid,
+        customerName: customerProfile.name,
+        phone: customerProfile.phone,
+        address: customerProfile.address,
         note: $("orderNote").value.trim(),
         items: cart,
         total,
@@ -515,8 +457,8 @@
       cart = [];
       $("orderNote").value = "";
       renderCart();
-      toast("Siparişiniz alındı! Teşekkürler.");
-      document.querySelector('nav.bottom-nav button[data-tab="orders"]').click();
+      toast("Siparişiniz alındı!");
+      switchTab("orders");
     });
 
     const statusMap = {
@@ -526,37 +468,27 @@
       delivered: ["Teslim Edildi", "st-delivered"]
     };
 
-    function renderMyOrders(entries) {
-      if (!entries.length) {
+    function renderMyOrders(list) {
+      if (!list.length) {
         $("myOrdersList").innerHTML = `<p class="muted">Henüz siparişiniz yok.</p>`;
         return;
       }
-      $("myOrdersList").innerHTML = entries.map(([_, o]) => {
+      $("myOrdersList").innerHTML = list.map(([_, o]) => {
         const [stLabel, stClass] = statusMap[o.status] || ["Bekliyor", "st-pending"];
         const itemsHtml = (o.items || []).map(it =>
-          `<li>${it.qty}x ${it.name} (${it.returnTypeLabel}) - ${it.price * it.qty} ₺</li>`
+          `<li>${it.qty}x ${it.name} (${it.returnTypeLabel || "Standart"})</li>`
         ).join("");
         return `
           <div class="card">
             <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-              <strong>Sipariş</strong>
-              <span class="status-pill ${stClass}" style="flex:0 0 auto;">${stLabel}</span>
+              <strong>${new Date(o.createdAt || Date.now()).toLocaleString("tr-TR")}</strong>
+              <span class="status-pill ${stClass}">${stLabel}</span>
             </div>
             <ul style="padding-left:18px; font-size:13px; margin-bottom:6px;">${itemsHtml}</ul>
-            <div style="font-weight:700;">Toplam: ${o.total || 0} ₺</div>
+            <strong>Toplam: ${o.total || 0} ₺</strong>
           </div>`;
       }).join("");
     }
-
-    $("btnSaveProfile").addEventListener("click", async () => {
-      await set(ref(db, `dealers/${DEALER_ID}/customers/${currentUser.uid}`), {
-        name: $("profName").value.trim(),
-        phone: $("profPhone").value.trim(),
-        address: $("profAddress").value.trim(),
-        updatedAt: Date.now()
-      });
-      toast("Bilgileriniz kaydedildi");
-    });
   </script>
 </body>
 </html>
